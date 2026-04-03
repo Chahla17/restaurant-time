@@ -1,0 +1,49 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="container mt-5 pt-5">
+    <div class="text-center mb-5">
+        <h1 style="color: var(--brown); border-bottom: 3px solid var(--gold); display: inline-block; padding-bottom: 10px;">
+            📖 Наше меню
+        </h1>
+    </div>
+    
+    {% for category in categories %}
+    <div class="mb-5">
+        <h2 style="color: var(--gold); border-left: 4px solid var(--gold); padding-left: 15px; margin-bottom: 30px;">
+            {{ category.name }}
+        </h2>
+        <div class="row">
+            {% for dish in category.dish_set.all %}
+                {% if dish.is_available %}
+                <div class="col-md-6 mb-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div style="flex: 1;">
+                                    <h4>{{ dish.name }}</h4>
+                                    <p class="text-muted">{{ dish.description }}</p>
+                                </div>
+                                <div class="text-end">
+                                    <div class="dish-price">{{ dish.price }} ₽</div>
+                                    {% if dish.weight %}
+                                    <small class="text-muted">{{ dish.weight }} г</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% if dish.is_hit %}
+                            <span class="badge mt-2">🔥 Хит</span>
+                            {% endif %}
+                            {% if dish.is_new %}
+                            <span class="badge mt-2">✨ Новинка</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
