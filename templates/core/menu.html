@@ -1,49 +1,864 @@
 {% extends 'core/base.html' %}
+{% load static %}
 
 {% block content %}
-<div class="container mt-5 pt-5">
-    <div class="text-center mb-5">
-        <h1 style="color: var(--brown); border-bottom: 3px solid var(--gold); display: inline-block; padding-bottom: 10px;">
-            📖 Наше меню
+<div class="container content-page" style="padding-top: 128px;">
+    <div class="text-center mb-4">
+        <h1 style="color: var(--dark); border-bottom: 2px solid var(--gold); display: inline-block; padding-bottom: 8px; font-size: 2.5rem;">
+            Наше меню
         </h1>
     </div>
     
-    {% for category in categories %}
-    <div class="mb-5">
-        <h2 style="color: var(--gold); border-left: 4px solid var(--gold); padding-left: 15px; margin-bottom: 30px;">
-            {{ category.name }}
-        </h2>
-        <div class="row">
-            {% for dish in category.dish_set.all %}
-                {% if dish.is_available %}
-                <div class="col-md-6 mb-4">
-                    <div class="card">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div style="flex: 1;">
-                                    <h4>{{ dish.name }}</h4>
-                                    <p class="text-muted">{{ dish.description }}</p>
-                                </div>
-                                <div class="text-end">
-                                    <div class="dish-price">{{ dish.price }} ₽</div>
-                                    {% if dish.weight %}
-                                    <small class="text-muted">{{ dish.weight }} г</small>
-                                    {% endif %}
-                                </div>
-                            </div>
-                            {% if dish.is_hit %}
-                            <span class="badge mt-2">🔥 Хит</span>
-                            {% endif %}
-                            {% if dish.is_new %}
-                            <span class="badge mt-2">✨ Новинка</span>
-                            {% endif %}
-                        </div>
-                    </div>
+    <!-- Умный поиск -->
+    <div class="search-container">
+        <div class="search-box">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" id="searchInput" class="search-input" placeholder="Поиск блюд по названию, описанию или цене...">
+            <button id="clearSearch" class="clear-search" style="display: none;">
+                <i class="fas fa-times-circle"></i>
+            </button>
+        </div>
+        
+        <!-- Красивые фильтры -->
+        <div class="filters-container">
+            <div class="filter-group">
+                <label class="filter-label">
+                    <i class="fas fa-ruble-sign" style="color: var(--gold);"></i> Цена:
+                </label>
+                <div class="custom-select">
+                    <select id="priceFilter" class="filter-select">
+                        <option value="all">Все цены</option>
+                        <option value="0-500">💰 до 500 ₽</option>
+                        <option value="500-1000">💰 500 - 1000 ₽</option>
+                        <option value="1000-2000">💰 1000 - 2000 ₽</option>
+                        <option value="2000+">💰 от 2000 ₽</option>
+                    </select>
+                    <span class="custom-arrow"><i class="fas fa-chevron-down"></i></span>
                 </div>
-                {% endif %}
-            {% endfor %}
+            </div>
+            
+            <div class="filter-group">
+                <label class="filter-label">
+                    <i class="fas fa-sort" style="color: var(--gold);"></i> Сортировка:
+                </label>
+                <div class="custom-select">
+                    <select id="sortFilter" class="filter-select">
+                        <option value="name">📝 По названию</option>
+                        <option value="price-asc">⬆️ По цене (сначала дешевые)</option>
+                        <option value="price-desc">⬇️ По цене (сначала дорогие)</option>
+                    </select>
+                    <span class="custom-arrow"><i class="fas fa-chevron-down"></i></span>
+                </div>
+            </div>
+            
+            <div class="filter-buttons">
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="hitFilter">
+                    <span class="checkbox-custom">
+                        <i class="fas fa-fire"></i>
+                    </span>
+                    <span class="checkbox-text">Хиты</span>
+                </label>
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="newFilter">
+                    <span class="checkbox-custom">
+                        <i class="fas fa-star"></i>
+                    </span>
+                    <span class="checkbox-text">Новинки</span>
+                </label>
+            </div>
+        </div>
+        
+        <!-- Результаты поиска -->
+        <div id="searchStats" class="search-stats" style="display: none;">
+            <i class="fas fa-search"></i> Найдено <span id="searchCount">0</span> блюд
         </div>
     </div>
-    {% endfor %}
+    
+    <!-- Вкладки категорий -->
+    <div class="category-tabs">
+        <ul class="nav nav-tabs justify-content-center" id="menuTab" role="tablist" style="border-bottom: none; gap: 10px; flex-wrap: wrap;">
+            {% for category in categories %}
+            <li class="nav-item" role="presentation">
+                <button class="category-tab-btn {% if forloop.first %}active{% endif %}" 
+                        data-category="{{ category.slug }}" 
+                        type="button" 
+                        role="tab">
+                    {{ category.name }}
+                </button>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    
+    <!-- Skeleton Loader -->
+    <div id="skeleton-loader" class="row" style="display: none;">
+        {% for i in "123456" %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="skeleton-card">
+                <div class="skeleton-image"></div>
+                <div class="skeleton-info">
+                    <div class="skeleton-title"></div>
+                    <div class="skeleton-text"></div>
+                    <div class="skeleton-text"></div>
+                    <div class="skeleton-button"></div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Контент категорий -->
+    <div id="menu-content" class="tab-content mt-4">
+        {% for category in categories %}
+        <div class="tab-pane fade {% if forloop.first %}show active{% endif %}" 
+             id="category-{{ category.slug }}" 
+             role="tabpanel">
+            <div class="row" data-category="{{ category.slug }}">
+                {% for dish in category.dish_set.all %}
+                    {% if dish.is_available %}
+                    <div class="col-md-6 col-lg-4 mb-4 dish-item" 
+                         data-name="{{ dish.name|lower }}"
+                         data-description="{{ dish.description|lower }}"
+                         data-price="{{ dish.price }}"
+                         data-hit="{{ dish.is_hit|lower }}"
+                         data-new="{{ dish.is_new|lower }}">
+                        <div class="dish-card-modern">
+                            <div class="dish-image-wrapper">
+                                {% if dish.image %}
+                                <img src="{{ dish.image.url }}" alt="{{ dish.name }}" class="dish-image" loading="lazy">
+                                {% else %}
+                                <img src="https://placehold.co/400x300/2c2c2c/d4af37?text={{ dish.name|urlencode }}" alt="{{ dish.name }}" class="dish-image" loading="lazy">
+                                {% endif %}
+                                {% if dish.is_hit %}
+                                <span class="dish-badge hit">🔥 Хит</span>
+                                {% endif %}
+                                {% if dish.is_new %}
+                                <span class="dish-badge new">✨ Новинка</span>
+                                {% endif %}
+                            </div>
+                            <div class="dish-info">
+                                <div class="dish-header">
+                                    <h4 class="dish-title">{{ dish.name }}</h4>
+                                    <div class="dish-price">{{ dish.price }} ₽</div>
+                                </div>
+                                <p class="dish-description">{{ dish.description|truncatewords:15 }}</p>
+                                {% if dish.weight %}
+                                <div class="dish-weight">
+                                    <i class="fas fa-weight-hanging"></i> {{ dish.weight }} г
+                                </div>
+                                {% endif %}
+                                
+                                <form method="post" action="{% url 'core:add_to_cart' %}" class="mt-3">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="dish_id" value="{{ dish.id }}">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <button type="submit" class="btn-add-to-cart">
+                                        <i class="fas fa-shopping-cart"></i> В корзину - {{ dish.price }} ₽
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% empty %}
+                <div class="col-12 text-center">
+                    <p class="text-muted">В этой категории пока нет блюд</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
 </div>
+
+<style>
+    .category-tabs {
+        margin-bottom: 30px;
+    }
+    
+    .category-tab-btn {
+        background: transparent;
+        border: 2px solid var(--gold);
+        color: var(--gold);
+        padding: 10px 25px;
+        border-radius: 40px;
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 500;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .category-tab-btn:hover {
+        background: var(--gold);
+        color: var(--dark);
+        transform: translateY(-2px);
+    }
+    
+    .category-tab-btn.active {
+        background: var(--gold);
+        color: var(--dark);
+    }
+    
+    /* Контейнер поиска */
+    .search-container {
+        background: white;
+        border-radius: 20px;
+        padding: 25px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        margin-bottom: 30px;
+        border: 1px solid rgba(212, 175, 55, 0.2);
+    }
+    
+    /* Поле поиска */
+    .search-box {
+        position: relative;
+        margin-bottom: 20px;
+    }
+    
+    .search-icon {
+        position: absolute;
+        left: 18px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--gold);
+        font-size: 1.2rem;
+    }
+    
+    .search-input {
+        width: 100%;
+        padding: 15px 50px 15px 50px;
+        border: 2px solid #e8e0d0;
+        border-radius: 60px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: #fefefe;
+    }
+    
+    .search-input:focus {
+        outline: none;
+        border-color: var(--gold);
+        box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.1);
+    }
+    
+    .clear-search {
+        position: absolute;
+        right: 18px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: #c0c0c0;
+        cursor: pointer;
+        font-size: 1.2rem;
+        transition: all 0.3s ease;
+    }
+    
+    .clear-search:hover {
+        color: #e74c3c;
+        transform: translateY(-50%) scale(1.1);
+    }
+    
+    /* Контейнер фильтров */
+    .filters-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 25px;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 15px;
+    }
+    
+    .filter-group {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    
+    .filter-label {
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--dark);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    
+    /* Красивый кастомный select с круглыми углами */
+    .custom-select {
+        position: relative;
+        min-width: 200px;
+    }
+    
+    .filter-select {
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        width: 100%;
+        padding: 10px 35px 10px 15px;
+        font-size: 0.9rem;
+        font-family: 'Montserrat', sans-serif;
+        background: #fefefe !important;
+        border: 2px solid #e8e0d0 !important;
+        border-radius: 50px !important;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        color: var(--dark);
+        outline: none !important;
+    }
+    
+    .filter-select:hover {
+        border-color: var(--gold) !important;
+    }
+    
+    .filter-select:focus {
+        outline: none !important;
+        border-color: var(--gold) !important;
+        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1) !important;
+    }
+    
+    /* Стили для option */
+    .filter-select option {
+        background: white !important;
+        color: var(--dark) !important;
+        padding: 10px;
+        border-radius: 20px;
+    }
+    
+    /* При наведении на option */
+    .filter-select option:hover {
+        background: #f5f0e8 !important;
+        color: #2c2c2c !important;
+    }
+    
+    /* При выборе option */
+    .filter-select option:checked {
+        background: #d4af37 !important;
+        color: #2c2c2c !important;
+    }
+    
+    .custom-arrow {
+        position: absolute;
+        right: 18px;
+        top: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+        color: var(--gold);
+        font-size: 0.8rem;
+    }
+    
+    /* Убираем синий фон для autofill */
+    .filter-select:-webkit-autofill,
+    .filter-select:-webkit-autofill:hover,
+    .filter-select:-webkit-autofill:focus {
+        -webkit-box-shadow: 0 0 0px 1000px #fefefe inset !important;
+        box-shadow: 0 0 0px 1000px #fefefe inset !important;
+    }
+    
+    /* Кастомные чекбоксы */
+    .filter-buttons {
+        display: flex;
+        gap: 20px;
+    }
+    
+    .filter-checkbox {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        user-select: none;
+    }
+    
+    .filter-checkbox input {
+        display: none;
+    }
+    
+    .checkbox-custom {
+        width: 36px;
+        height: 36px;
+        background: #fefefe;
+        border: 2px solid #e8e0d0;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .checkbox-custom i {
+        font-size: 1rem;
+        color: #c0c0c0;
+        transition: all 0.3s ease;
+    }
+    
+    .filter-checkbox input:checked + .checkbox-custom {
+        background: var(--gold);
+        border-color: var(--gold);
+        transform: scale(1.05);
+    }
+    
+    .filter-checkbox input:checked + .checkbox-custom i {
+        color: var(--dark);
+    }
+    
+    .filter-checkbox:hover .checkbox-custom {
+        border-color: var(--gold);
+        transform: scale(1.02);
+    }
+    
+    .checkbox-text {
+        font-weight: 500;
+        color: var(--dark);
+    }
+    
+    /* Статистика поиска */
+    .search-stats {
+        text-align: center;
+        padding: 10px;
+        background: linear-gradient(135deg, var(--beige) 0%, var(--cream) 100%);
+        border-radius: 60px;
+        margin-top: 15px;
+        color: var(--dark);
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+    
+    .search-stats i {
+        color: var(--gold);
+    }
+    
+    /* Остальные стили */
+    .dish-card-modern {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        transition: all 0.3s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .dish-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+    }
+    
+    .dish-image-wrapper {
+        position: relative;
+        height: 200px;
+        overflow: hidden;
+        background: var(--beige);
+    }
+    
+    .dish-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+    }
+    
+    .dish-card-modern:hover .dish-image {
+        transform: scale(1.05);
+    }
+    
+    .dish-badge {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: white;
+    }
+    
+    .dish-badge.hit {
+        background: #e74c3c;
+    }
+    
+    .dish-badge.new {
+        background: #2ecc71;
+    }
+    
+    .dish-info {
+        padding: 16px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .dish-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 8px;
+        flex-wrap: wrap;
+    }
+    
+    .dish-title {
+        font-family: 'Cormorant Garamond', serif;
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: var(--dark);
+        margin: 0;
+    }
+    
+    .dish-price {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: var(--gold);
+        font-family: 'Cormorant Garamond', serif;
+        white-space: nowrap;
+    }
+    
+    .dish-description {
+        font-size: 0.85rem;
+        color: #666;
+        line-height: 1.4;
+        margin-bottom: 10px;
+        flex: 1;
+    }
+    
+    .dish-weight {
+        font-size: 0.75rem;
+        color: #999;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .btn-add-to-cart {
+        width: 100%;
+        background: var(--gold);
+        color: var(--dark);
+        border: none;
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .btn-add-to-cart:hover {
+        background: var(--dark-gold);
+        transform: translateY(-2px);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    /* Skeleton стили */
+    .skeleton-card {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .skeleton-image {
+        height: 200px;
+        background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+        background-size: 200% 100%;
+        animation: skeleton-loading 1.5s infinite;
+    }
+    
+    .skeleton-info {
+        padding: 16px;
+        flex: 1;
+    }
+    
+    .skeleton-title {
+        height: 24px;
+        width: 70%;
+        background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+        background-size: 200% 100%;
+        animation: skeleton-loading 1.5s infinite;
+        border-radius: 4px;
+        margin-bottom: 12px;
+    }
+    
+    .skeleton-text {
+        height: 14px;
+        width: 100%;
+        background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+        background-size: 200% 100%;
+        animation: skeleton-loading 1.5s infinite;
+        border-radius: 4px;
+        margin-bottom: 8px;
+    }
+    
+    .skeleton-text:last-child {
+        width: 60%;
+    }
+    
+    .skeleton-button {
+        height: 36px;
+        width: 100%;
+        background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+        background-size: 200% 100%;
+        animation: skeleton-loading 1.5s infinite;
+        border-radius: 8px;
+        margin-top: 12px;
+    }
+    
+    @keyframes skeleton-loading {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+    
+    .dish-item {
+        animation: fadeInUp 0.5s ease-out forwards;
+        opacity: 0;
+    }
+    
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* Принудительные стили для select */
+    select.filter-select {
+        border-radius: 50px !important;
+        background-color: #fefefe !important;
+        border: 2px solid #e8e0d0 !important;
+    }
+
+    /* Убираем синий фон при наведении на option */
+    select.filter-select option:hover {
+        background-color: #f5f0e8 !important;
+        color: #2c2c2c !important;
+    }
+
+    /* Убираем синий фон при выборе option */
+    select.filter-select option:checked {
+        background-color: #d4af37 !important;
+        color: #2c2c2c !important;
+    }
+
+    /* Убираем синий outline при фокусе */
+    select.filter-select:focus {
+        outline: none !important;
+        box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.3) !important;
+    }
+
+    /* Для WebKit браузеров (Chrome, Safari) */
+    select.filter-select option {
+        border-radius: 20px;
+        padding: 8px 12px;
+    }
+
+    /* Убираем синий фон активного элемента */
+    select.filter-select:active {
+        background-color: #fefefe !important;
+    }
+
+    /* Для Firefox */
+    select.filter-select:-moz-focusring {
+        color: transparent;
+        text-shadow: 0 0 0 #2c2c2c;
+    }
+    
+    @media (max-width: 768px) {
+        .category-tab-btn {
+            padding: 6px 16px;
+            font-size: 0.8rem;
+        }
+        
+        .filters-container {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        
+        .filter-group {
+            justify-content: space-between;
+        }
+        
+        .custom-select {
+            flex: 1;
+        }
+        
+        .filter-buttons {
+            justify-content: center;
+        }
+        
+        .dish-title {
+            font-size: 1rem;
+        }
+        
+        .dish-price {
+            font-size: 1rem;
+        }
+    }
+</style>
+
+<script>
+    // Умный поиск и фильтрация
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchInput = document.getElementById('searchInput');
+        const clearSearch = document.getElementById('clearSearch');
+        const priceFilter = document.getElementById('priceFilter');
+        const sortFilter = document.getElementById('sortFilter');
+        const hitFilter = document.getElementById('hitFilter');
+        const newFilter = document.getElementById('newFilter');
+        const searchStats = document.getElementById('searchStats');
+        const searchCount = document.getElementById('searchCount');
+        
+        function filterAndSort() {
+            const searchTerm = searchInput.value.toLowerCase().trim();
+            const priceValue = priceFilter.value;
+            const sortValue = sortFilter.value;
+            const onlyHits = hitFilter.checked;
+            const onlyNew = newFilter.checked;
+            
+            let visibleCount = 0;
+            const allItems = document.querySelectorAll('.dish-item');
+            
+            allItems.forEach(item => {
+                const name = item.getAttribute('data-name');
+                const description = item.getAttribute('data-description');
+                const price = parseFloat(item.getAttribute('data-price'));
+                const isHit = item.getAttribute('data-hit') === 'true';
+                const isNew = item.getAttribute('data-new') === 'true';
+                
+                let visible = true;
+                
+                if (searchTerm) {
+                    const matchesSearch = name.includes(searchTerm) || description.includes(searchTerm) || price.toString().includes(searchTerm);
+                    if (!matchesSearch) visible = false;
+                }
+                
+                if (visible && priceValue !== 'all') {
+                    if (priceValue === '0-500' && price >= 500) visible = false;
+                    else if (priceValue === '500-1000' && (price < 500 || price >= 1000)) visible = false;
+                    else if (priceValue === '1000-2000' && (price < 1000 || price >= 2000)) visible = false;
+                    else if (priceValue === '2000+' && price < 2000) visible = false;
+                }
+                
+                if (visible && onlyHits && !isHit) visible = false;
+                if (visible && onlyNew && !isNew) visible = false;
+                
+                item.style.display = visible ? 'block' : 'none';
+                if (visible) visibleCount++;
+            });
+            
+            if (sortValue !== 'name') {
+                const activeTab = document.querySelector('.tab-pane.active');
+                const container = activeTab.querySelector('.row');
+                const items = Array.from(container.querySelectorAll('.dish-item'));
+                
+                items.sort((a, b) => {
+                    const priceA = parseFloat(a.getAttribute('data-price'));
+                    const priceB = parseFloat(b.getAttribute('data-price'));
+                    if (sortValue === 'price-asc') return priceA - priceB;
+                    if (sortValue === 'price-desc') return priceB - priceA;
+                    return 0;
+                });
+                
+                items.forEach(item => container.appendChild(item));
+            }
+            
+            if (searchTerm || priceValue !== 'all' || onlyHits || onlyNew) {
+                searchStats.style.display = 'flex';
+                searchCount.textContent = visibleCount;
+            } else {
+                searchStats.style.display = 'none';
+            }
+            
+            clearSearch.style.display = searchTerm ? 'block' : 'none';
+        }
+        
+        function clearSearchInput() {
+            searchInput.value = '';
+            priceFilter.value = 'all';
+            sortFilter.value = 'name';
+            hitFilter.checked = false;
+            newFilter.checked = false;
+            filterAndSort();
+        }
+        
+        searchInput.addEventListener('input', filterAndSort);
+        clearSearch.addEventListener('click', clearSearchInput);
+        priceFilter.addEventListener('change', filterAndSort);
+        sortFilter.addEventListener('change', filterAndSort);
+        hitFilter.addEventListener('change', filterAndSort);
+        newFilter.addEventListener('change', filterAndSort);
+        
+        const tabs = document.querySelectorAll('.category-tab-btn');
+        tabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                setTimeout(filterAndSort, 100);
+            });
+        });
+    });
+    
+    // Skeleton loader
+    document.addEventListener('DOMContentLoaded', function() {
+        const skeletonLoader = document.getElementById('skeleton-loader');
+        const menuContent = document.getElementById('menu-content');
+        
+        if (skeletonLoader && menuContent) {
+            skeletonLoader.style.display = 'flex';
+            menuContent.style.opacity = '0';
+            
+            setTimeout(function() {
+                skeletonLoader.style.display = 'none';
+                menuContent.style.opacity = '1';
+            }, 500);
+        }
+    });
+    
+    // Переключение вкладок
+    document.addEventListener('DOMContentLoaded', function() {
+        const tabs = document.querySelectorAll('.category-tab-btn');
+        const panes = document.querySelectorAll('.tab-pane');
+        
+        tabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                const categoryId = this.getAttribute('data-category');
+                
+                const skeletonLoader = document.getElementById('skeleton-loader');
+                const menuContent = document.getElementById('menu-content');
+                
+                if (skeletonLoader && menuContent) {
+                    skeletonLoader.style.display = 'flex';
+                    menuContent.style.opacity = '0';
+                    
+                    setTimeout(function() {
+                        skeletonLoader.style.display = 'none';
+                        menuContent.style.opacity = '1';
+                    }, 300);
+                }
+                
+                tabs.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                
+                panes.forEach(pane => {
+                    pane.classList.remove('show', 'active');
+                });
+                
+                const activePane = document.getElementById(`category-${categoryId}`);
+                if (activePane) {
+                    activePane.classList.add('show', 'active');
+                }
+            });
+        });
+    });
+</script>
 {% endblock %}

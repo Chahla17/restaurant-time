@@ -1,0 +1,20 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="container content-page">
+    <div class="row justify-content-center">
+        <div class="col-md-8 text-center">
+            <div style="background: white; border-radius: 20px; padding: 3rem; box-shadow: 0 10px 40px rgba(0,0,0,0.1); border: 1px solid var(--gold);">
+                <i class="fas fa-check-circle" style="font-size: 5rem; color: #27ae60; margin-bottom: 1rem;"></i>
+                <h1 style="color: var(--dark);">Заказ оформлен!</h1>
+                <p class="lead">Номер заказа: <strong style="color: var(--gold);">{{ order.order_number }}</strong></p>
+                <p>Наш менеджер свяжется с вами для подтверждения заказа.</p>
+                <div class="mt-4">
+                    <a href="{% url 'core:menu' %}" class="btn-hall">Вернуться в меню</a>
+                    <a href="{% url 'core:profile' %}" class="btn btn-outline-secondary mt-2 mt-md-0 ms-md-2">Личный кабинет</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="container content-page">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="text-center mb-4">
+                <h1 style="color: var(--dark); border-bottom: 2px solid var(--gold); display: inline-block; padding-bottom: 8px;">
+                    Вход в аккаунт
+                </h1>
+            </div>
+            
+            <div class="reservation-form">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Имя пользователя</label>
+                        <input type="text" name="username" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Пароль</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn-hall w-100">Войти</button>
+                </form>
+                <div class="text-center mt-3">
+                    <p>Нет аккаунта? <a href="{% url 'core:register' %}" style="color: var(--gold);">Зарегистрироваться</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

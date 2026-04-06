@@ -1,0 +1,53 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="container content-page">
+    <div class="text-center mb-4">
+        <h1 style="color: var(--dark); border-bottom: 2px solid var(--gold); display: inline-block; padding-bottom: 8px;">
+            Личный кабинет
+        </h1>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="content-card">
+                <h3 style="color: var(--gold);">Добро пожаловать, {{ user.username }}!</h3>
+                <p><strong>Email:</strong> {{ user.email }}</p>
+                <p><strong>Телефон:</strong> {{ user.profile.phone|default:"Не указан" }}</p>
+                <p><strong>Бонусных баллов:</strong> {{ user.profile.bonus_points }}</p>
+                <a href="{% url 'core:edit_profile' %}" class="btn-hall" style="display: inline-block; margin-top: 10px;">Редактировать профиль</a>
+            </div>
+        </div>
+        
+        <div class="col-md-8 mb-4">
+            <div class="content-card">
+                <h3 style="color: var(--gold);">Мои бронирования</h3>
+                {% if reservations %}
+                    {% for reservation in reservations %}
+                    <div class="border-bottom pb-3 mb-3">
+                        <p><strong>Дата:</strong> {{ reservation.date }} | <strong>Время:</strong> {{ reservation.time }}</p>
+                        <p><strong>Гостей:</strong> {{ reservation.guests_count }} | <strong>Статус:</strong> 
+                            {% if reservation.status == 'pending' %}
+                            <span class="badge" style="background: #f39c12;">Новая</span>
+                            {% elif reservation.status == 'confirmed' %}
+                            <span class="badge" style="background: #27ae60;">Подтверждена</span>
+                            {% elif reservation.status == 'cancelled' %}
+                            <span class="badge" style="background: #e74c3c;">Отменена</span>
+                            {% else %}
+                            <span class="badge" style="background: #95a5a6;">Завершена</span>
+                            {% endif %}
+                        </p>
+                        {% if reservation.status == 'pending' %}
+                        <a href="{% url 'core:cancel_reservation' reservation.id %}" class="btn btn-sm" style="background: #e74c3c; color: white; text-decoration: none; padding: 5px 10px; border-radius: 5px;">Отменить</a>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p>У вас пока нет бронирований</p>
+                    <a href="{% url 'core:reservation' %}" class="btn-hall" style="display: inline-block;">Забронировать столик</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

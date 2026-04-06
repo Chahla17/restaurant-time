@@ -2,67 +2,219 @@
 
 {% block content %}
 <div class="container content-page">
-<div class="container mt-5 pt-5">
     <div class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="text-center mb-4">
-                <h1 style="color: var(--dark); border-bottom: 2px solid var(--gold); display: inline-block; padding-bottom: 10px;">
-                    Бронирование
+        <div class="col-md-8">
+            <div class="text-center mb-5">
+                <h1 style="color: var(--dark); font-family: 'Cormorant Garamond', serif; font-size: 2.5rem;">
+                    Забронировать столик
                 </h1>
+                <div class="divider" style="width: 60px; height: 2px; background: var(--gold); margin: 15px auto;"></div>
+                <p class="text-muted">Заполните форму, и мы свяжемся с вами для подтверждения</p>
             </div>
             
             {% if messages %}
                 {% for message in messages %}
-                <div class="alert alert-success">{{ message }}</div>
+                <div class="alert alert-success alert-dismissible fade show" role="alert" style="background: #d4edda; border-left: 4px solid #28a745; border-radius: 10px;">
+                    <i class="fas fa-check-circle"></i> {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
                 {% endfor %}
             {% endif %}
             
-            <div class="reservation-form">
-                <form method="post">
+            <div class="reservation-form" style="background: white; border-radius: 20px; padding: 2rem; box-shadow: 0 10px 40px rgba(0,0,0,0.1); border: 1px solid var(--gold);">
+                <form method="post" id="reservationForm">
                     {% csrf_token %}
-                    <div class="mb-3">
-                        <label class="form-label">Ваше имя *</label>
-                        <input type="text" name="name" class="form-control" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Телефон *</label>
-                        <input type="tel" name="phone" class="form-control" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Email *</label>
-                        <input type="email" name="email" class="form-control" required>
-                    </div>
+                    
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Дата *</label>
-                            <input type="date" name="date" class="form-control" required>
+                            <label class="form-label" style="font-weight: 500; color: var(--dark);">
+                                <i class="fas fa-user" style="color: var(--gold); margin-right: 8px;"></i>Ваше имя *
+                            </label>
+                            <input type="text" name="guest_name" id="id_guest_name" class="form-control" placeholder="Введите ваше имя" required>
                         </div>
+                        
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Время *</label>
-                            <input type="time" name="time" class="form-control" required>
+                            <label class="form-label" style="font-weight: 500; color: var(--dark);">
+                                <i class="fas fa-phone" style="color: var(--gold); margin-right: 8px;"></i>Телефон *
+                            </label>
+                            <input type="tel" name="phone" id="id_phone" class="form-control" placeholder="+7 (___) ___-__-__" required>
                         </div>
                     </div>
+                    
                     <div class="mb-3">
-                        <label class="form-label">Количество гостей *</label>
-                        <input type="number" name="guests" class="form-control" min="1" max="20" required>
+                        <label class="form-label" style="font-weight: 500; color: var(--dark);">
+                            <i class="fas fa-envelope" style="color: var(--gold); margin-right: 8px;"></i>Email *
+                        </label>
+                        <input type="email" name="email" id="id_email" class="form-control" placeholder="example@mail.ru" required>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Предпочитаемый зал</label>
-                        <select name="hall" class="form-control">
-                            <option value="">Любой</option>
-                            <option value="david">Нижний зал (Давид)</option>
-                            <option value="venus">Верхний зал (Венера)</option>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" style="font-weight: 500; color: var(--dark);">
+                                <i class="fas fa-calendar-alt" style="color: var(--gold); margin-right: 8px;"></i>Дата *
+                            </label>
+                            <input type="date" name="date" id="id_date" class="form-control" required>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" style="font-weight: 500; color: var(--dark);">
+                                <i class="fas fa-clock" style="color: var(--gold); margin-right: 8px;"></i>Время *
+                            </label>
+                            <input type="time" name="time" id="id_time" class="form-control" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" style="font-weight: 500; color: var(--dark);">
+                                <i class="fas fa-users" style="color: var(--gold); margin-right: 8px;"></i>Количество гостей *
+                            </label>
+                            <input type="number" name="guests_count" id="id_guests_count" class="form-control" min="1" max="20" value="2" required>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" style="font-weight: 500; color: var(--dark);">
+                                <i class="fas fa-building" style="color: var(--gold); margin-right: 8px;"></i>Зал
+                            </label>
+                            <select name="preferred_hall" id="id_preferred_hall" class="form-control">
+                                <option value="">Выберите зал</option>
+                                <option value="david">🏛️ Нижний зал (Давид)</option>
+                                <option value="venus">✨ Верхний зал (Венера)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3" id="tables-container" style="display: none;">
+                        <label class="form-label" style="font-weight: 500; color: var(--dark);">
+                            <i class="fas fa-chair" style="color: var(--gold); margin-right: 8px;"></i>Выберите столик
+                        </label>
+                        <select name="table" id="id_table" class="form-control" style="display: none;">
+                            <option value="">-- Выберите столик --</option>
                         </select>
+                        <div id="tables-loading" style="color: #666; font-size: 0.85rem; margin-top: 5px;"></div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Комментарий</label>
-                        <textarea name="comment" class="form-control" rows="3" placeholder="Особые пожелания..."></textarea>
+                    
+                    <div class="mb-4">
+                        <label class="form-label" style="font-weight: 500; color: var(--dark);">
+                            <i class="fas fa-comment" style="color: var(--gold); margin-right: 8px;"></i>Особые пожелания
+                        </label>
+                        <textarea name="special_requests" id="id_special_requests" class="form-control" rows="3" placeholder="Например: нужно детское кресло, отмечаем день рождения..."></textarea>
                     </div>
-                    <button type="submit" class="btn-hall w-100">Забронировать столик</button>
+                    
+                    <button type="submit" class="btn-hall w-100" style="padding: 12px; font-size: 1rem; font-weight: 600;">
+                        <i class="fas fa-check-circle"></i> Забронировать столик
+                    </button>
                 </form>
+            </div>
+            
+            <div class="text-center mt-4">
+                <p class="text-muted small">
+                    <i class="fas fa-phone-alt"></i> Или позвоните нам: <strong style="color: var(--gold);">+7 (904) 010-07-80</strong>
+                </p>
             </div>
         </div>
     </div>
 </div>
-</div>
+
+<script>
+    // Функция для загрузки доступных столиков
+    function loadAvailableTables() {
+        const date = document.querySelector('#id_date').value;
+        const time = document.querySelector('#id_time').value;
+        const hall = document.querySelector('#id_preferred_hall').value;
+        
+        const tablesContainer = document.querySelector('#tables-container');
+        const tablesLoading = document.querySelector('#tables-loading');
+        const tableSelect = document.querySelector('#id_table');
+        
+        if (date && time) {
+            tablesContainer.style.display = 'block';
+            tablesLoading.style.display = 'block';
+            tablesLoading.innerHTML = '🔄 Загрузка доступных столиков...';
+            tablesLoading.style.color = '#666';
+            tableSelect.style.display = 'none';
+            
+            fetch(`/api/available-tables/?date=${date}&time=${time}&hall=${hall}`)
+                .then(response => response.json())
+                .then(data => {
+                    tableSelect.innerHTML = '<option value="">-- Выберите столик --</option>';
+                    
+                    if (data.tables && data.tables.length > 0) {
+                        data.tables.forEach(table => {
+                            const option = document.createElement('option');
+                            option.value = table.id;
+                            option.textContent = `${table.name} (${table.capacity} чел.)`;
+                            tableSelect.appendChild(option);
+                        });
+                        tablesLoading.style.display = 'none';
+                        tableSelect.style.display = 'block';
+                    } else {
+                        tablesLoading.innerHTML = '⚠️ Нет свободных столиков на выбранное время';
+                        tablesLoading.style.color = '#e74c3c';
+                        tablesLoading.style.display = 'block';
+                        tableSelect.style.display = 'none';
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    tablesLoading.innerHTML = '❌ Ошибка загрузки столиков. Попробуйте позже.';
+                    tablesLoading.style.color = '#e74c3c';
+                    tablesLoading.style.display = 'block';
+                });
+        } else {
+            tablesContainer.style.display = 'none';
+        }
+    }
+    
+    // Слушаем изменения полей
+    document.addEventListener('DOMContentLoaded', function() {
+        const dateInput = document.querySelector('#id_date');
+        const timeInput = document.querySelector('#id_time');
+        const hallSelect = document.querySelector('#id_preferred_hall');
+        
+        if (dateInput) dateInput.addEventListener('change', loadAvailableTables);
+        if (timeInput) timeInput.addEventListener('change', loadAvailableTables);
+        if (hallSelect) hallSelect.addEventListener('change', loadAvailableTables);
+        
+        // Устанавливаем минимальную дату (сегодня)
+        const today = new Date().toISOString().split('T')[0];
+        if (dateInput) dateInput.setAttribute('min', today);
+    });
+</script>
+
+<style>
+    .reservation-form input,
+    .reservation-form select,
+    .reservation-form textarea {
+        border: 1px solid #e0d5c1;
+        border-radius: 10px;
+        padding: 12px 15px;
+        transition: all 0.3s ease;
+        font-size: 0.95rem;
+        width: 100%;
+    }
+    
+    .reservation-form input:focus,
+    .reservation-form select:focus,
+    .reservation-form textarea:focus {
+        border-color: var(--gold);
+        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
+        outline: none;
+    }
+    
+    .btn-hall {
+        transition: all 0.3s ease;
+    }
+    
+    .btn-hall:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(212, 175, 55, 0.3);
+    }
+    
+    @media (max-width: 768px) {
+        .reservation-form {
+            padding: 1.5rem !important;
+        }
+    }
+</style>
 {% endblock %}

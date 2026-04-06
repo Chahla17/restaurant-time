@@ -1,0 +1,175 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="container content-page">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="text-center mb-4">
+                <h1 style="color: var(--dark); border-bottom: 2px solid var(--gold); display: inline-block; padding-bottom: 8px;">
+                    Оформление заказа
+                </h1>
+                <p class="text-muted mt-2">Заполните данные для доставки</p>
+            </div>
+            
+            <div class="reservation-form">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Ваше имя *</label>
+                            <input type="text" name="customer_name" class="form-control" value="{{ user.get_full_name|default:user.username }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Телефон *</label>
+                            <input type="tel" name="customer_phone" class="form-control" value="{{ user.profile.phone }}" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Email *</label>
+                        <input type="email" name="customer_email" class="form-control" value="{{ user.email }}" required>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Способ получения *</label>
+                            <select name="order_type" class="form-control" id="orderType" required>
+                                <option value="delivery">🚚 Доставка</option>
+                                <option value="pickup">🏠 Самовывоз</option>
+                                <option value="hall">🍽️ В зале</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Способ оплаты *</label>
+                            <select name="payment_method" class="form-control" required>
+                                <option value="cash">💵 Наличными</option>
+                                <option value="card">💳 Картой онлайн</option>
+                                <option value="qr">📱 QR-код</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Блок для доставки -->
+                    <div id="deliveryBlock" style="display: none;">
+                        <div class="mb-3">
+                            <label class="form-label">Улица, дом *</label>
+                            <input type="text" name="delivery_address" class="form-control" placeholder="ул. Ленина, д. 10">
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Подъезд</label>
+                                <input type="text" name="entrance" class="form-control" placeholder="№ подъезда">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Этаж</label>
+                                <input type="text" name="floor" class="form-control" placeholder="№ этажа">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Квартира</label>
+                                <input type="text" name="apartment" class="form-control" placeholder="№ квартиры">
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Домофон</label>
+                                <input type="text" name="intercom" class="form-control" placeholder="Код домофона">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Желаемое время доставки</label>
+                                <input type="time" name="delivery_time" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Блок для самовывоза -->
+                    <div id="pickupBlock" style="display: none;">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i> Самовывоз по адресу: <strong>г. Ржев, Ленинградское шоссе, 5а</strong><br>
+                            Время работы: 12:00 - 23:00
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Желаемое время прихода</label>
+                            <input type="time" name="pickup_time" class="form-control">
+                        </div>
+                    </div>
+                    
+                    <!-- Блок для зала -->
+                    <div id="hallBlock" style="display: none;">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i> Вы выбрали обслуживание в зале.<br>
+                            Столик будет за вами зарезервирован.
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Дата посещения</label>
+                                <input type="date" name="hall_date" class="form-control">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Время посещения</label>
+                                <input type="time" name="hall_time" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Комментарий к заказу</label>
+                        <textarea name="comment" class="form-control" rows="3" placeholder="Дополнительная информация..."></textarea>
+                    </div>
+                    
+                    <div class="card mb-3" style="background: var(--beige);">
+                        <div class="card-body">
+                            <h5>Ваш заказ</h5>
+                            {% for item in cart.items %}
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>{{ item.name }} x {{ item.quantity }}</span>
+                                <span>{{ item.total }} ₽</span>
+                            </div>
+                            {% endfor %}
+                            <hr>
+                            <div class="d-flex justify-content-between">
+                                <strong>Итого:</strong>
+                                <strong style="color: var(--gold); font-size: 1.3rem;">{{ cart.total }} ₽</strong>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn-hall w-100">Подтвердить заказ</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Переключение блоков в зависимости от типа заказа
+    function updateOrderBlocks() {
+        const orderType = document.getElementById('orderType').value;
+        const deliveryBlock = document.getElementById('deliveryBlock');
+        const pickupBlock = document.getElementById('pickupBlock');
+        const hallBlock = document.getElementById('hallBlock');
+        
+        // Скрываем все блоки
+        deliveryBlock.style.display = 'none';
+        pickupBlock.style.display = 'none';
+        hallBlock.style.display = 'none';
+        
+        // Показываем нужный блок
+        if (orderType === 'delivery') {
+            deliveryBlock.style.display = 'block';
+        } else if (orderType === 'pickup') {
+            pickupBlock.style.display = 'block';
+        } else if (orderType === 'hall') {
+            hallBlock.style.display = 'block';
+        }
+    }
+    
+    // Слушаем изменение типа заказа
+    document.getElementById('orderType').addEventListener('change', updateOrderBlocks);
+    
+    // Вызываем при загрузке
+    updateOrderBlocks();
+</script>
+{% endblock %}
