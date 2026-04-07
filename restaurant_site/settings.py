@@ -36,7 +36,7 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-^f_rd-(gqks^#sk29w4n9rqdjb
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ['vash-restoran.onrender.com']
 
 
 # Application definition
@@ -153,3 +153,17 @@ STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 # Media files
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
+# Автоматическое создание суперпользователя
+import os
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
+if not User.objects.filter(username='admin').exists():
+    admin_password = os.getenv('ADMIN_PASSWORD', 'admin123')
+    User.objects.create_superuser(
+        username='admin',
+        email='admin@example.com',
+        password=admin_password
+    )
+    print("✅ Администратор создан")
