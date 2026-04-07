@@ -8,7 +8,9 @@ from django.http import JsonResponse
 from datetime import datetime
 import json
 import uuid
-
+import csv
+from django.http import HttpResponse
+from django.contrib.admin.views.decorators import staff_member_required
 from .models import Dish, Category, Reservation, RestaurantInfo, Review, Profile, Table, CartItem, Order
 from .forms import RegistrationForm, LoginForm, ReservationForm, ReviewForm
 
@@ -396,3 +398,184 @@ def admin_orders_dashboard(request):
         'recent_orders': recent_orders,
     }
     return render(request, 'admin/orders_dashboard.html', context)
+
+    import csv
+from django.http import HttpResponse
+from django.contrib.admin.views.decorators import staff_member_required
+
+@staff_member_required
+def export_reservations_csv(request):
+    """Экспорт бронирований в CSV"""
+    reservations = Reservation.objects.all().order_by('-date', '-time')
+    
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = 'attachment; filename="reservations.csv"'
+    
+    writer = csv.writer(response)
+    writer.writerow(['ID', 'Имя', 'Телефон', 'Email', 'Гостей', 'Дата', 'Время', 'Зал', 'Статус', 'Дата создания'])
+    
+    for res in reservations:
+        writer.writerow([
+            res.id,
+            res.guest_name,
+            res.phone,
+            res.email,
+            res.guests_count,
+            res.date.strftime('%d.%m.%Y'),
+            res.time.strftime('%H:%M'),
+            res.get_preferred_hall_display() if res.preferred_hall else 'Любой',
+            res.get_status_display(),
+            res.created_at.strftime('%d.%m.%Y %H:%M')
+        ])
+    
+    return response
+
+@staff_member_required
+def export_orders_csv(request):
+    """Экспорт заказов в CSV"""
+    orders = Order.objects.all().order_by('-created_at')
+    
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = 'attachment; filename="orders.csv"'
+    
+    writer = csv.writer(response)
+    writer.writerow(['№ заказа', 'Клиент', 'Телефон', 'Сумма', 'Тип', 'Способ оплаты', 'Статус', 'Дата', 'Адрес', 'Комментарий'])
+    
+    for order in orders:
+        writer.writerow([
+            order.order_number,
+            order.customer_name,
+            order.customer_phone,
+            float(order.total_price),
+            order.get_order_type_display(),
+            order.get_payment_method_display(),
+            order.get_status_display(),
+            order.created_at.strftime('%d.%m.%Y %H:%M'),
+            order.delivery_address,
+            order.comment
+        ])
+    
+    return response
+
+def add_review(request):
+    """Добавление отзыва"""
+    if request.method == 'POST':
+        name = request.POST.get('name')
+        rating = request.POST.get('rating')
+        text = request.POST.get('text')
+        photo = request.FILES.get('photo')
+        
+        review = Review.objects.create(
+            user=request.user if request.user.is_authenticated else None,
+            name=name,
+            rating=rating,
+            text=text,
+            photo=photo,
+            is_published=False
+        )
+        
+        messages.success(request, 'Спасибо за отзыв! Он будет опубликован после модерации.')
+        return redirect('core:home')
+    
+    return render(request, 'core/add_review.html')
+
+def hall_scheme(request):
+    """Схема залов"""
+    from .models import Table
+    david_tables = Table.objects.filter(hall='david')
+    venus_tables = Table.objects.filter(hall='venus')
+    
+    context = {
+        'david_tables': david_tables,
+        'venus_tables': venus_tables,
+    }
+    return render(request, 'core/hall_scheme.html', context)
+
+def about(request):
+    reviews = Review.objects.filter(is_published=True)[:6]
+    context = {'reviews': reviews}
+    return render(request, 'core/about.html', context)
+
+def add_review(request):
+    """Добавление отзыва"""
+    if request.method == 'POST':
+        name = request.POST.get('name')
+        rating = request.POST.get('rating')
+        text = request.POST.get('text')
+        photo = request.FILES.get('photo')
+        
+        review = Review.objects.create(
+            user=request.user if request.user.is_authenticated else None,
+            name=name,
+            rating=rating,
+            text=text,
+            photo=photo,
+            is_published=False
+        )
+        
+        messages.success(request, 'Спасибо за отзыв! Он будет опубликован после модерации.')
+        return redirect('core:about')
+    
+    return render(request, 'core/add_review.html')
+
+import csv
+from django.http import HttpResponse
+from django.contrib.admin.views.decorators import staff_member_required
+
+@staff_member_required
+def export_reservations_csv(request):
+    """Экспорт бронирований в CSV"""
+    from .models import Reservation
+    
+    reservations = Reservation.objects.all().order_by('-date', '-time')
+    
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = 'attachment; filename="reservations.csv"'
+    
+    writer = csv.writer(response)
+    writer.writerow(['ID', 'Имя', 'Телефон', 'Email', 'Гостей', 'Дата', 'Время', 'Зал', 'Статус', 'Дата создания'])
+    
+    for res in reservations:
+        writer.writerow([
+            res.id,
+            res.guest_name,
+            res.phone,
+            res.email,
+            res.guests_count,
+            res.date.strftime('%d.%m.%Y'),
+            res.time.strftime('%H:%M'),
+            res.get_preferred_hall_display() if res.preferred_hall else 'Любой',
+            res.get_status_display(),
+            res.created_at.strftime('%d.%m.%Y %H:%M')
+        ])
+    
+    return response
+
+@staff_member_required
+def export_orders_csv(request):
+    """Экспорт заказов в CSV"""
+    from .models import Order
+    
+    orders = Order.objects.all().order_by('-created_at')
+    
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = 'attachment; filename="orders.csv"'
+    
+    writer = csv.writer(response)
+    writer.writerow(['№ заказа', 'Клиент', 'Телефон', 'Сумма', 'Тип', 'Способ оплаты', 'Статус', 'Дата', 'Адрес', 'Комментарий'])
+    
+    for order in orders:
+        writer.writerow([
+            order.order_number,
+            order.customer_name,
+            order.customer_phone,
+            float(order.total_price),
+            order.get_order_type_display(),
+            order.get_payment_method_display(),
+            order.get_status_display(),
+            order.created_at.strftime('%d.%m.%Y %H:%M'),
+            order.delivery_address,
+            order.comment
+        ])
+    
+    return response

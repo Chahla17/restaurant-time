@@ -21,6 +21,13 @@
                 {% endfor %}
             {% endif %}
             
+            <!-- Кнопка просмотра схемы зала -->
+            <div class="text-center mb-4">
+                <a href="{% url 'core:hall_scheme' %}" class="btn btn-outline-secondary" style="border-color: var(--gold); color: var(--gold); border-radius: 40px; padding: 8px 20px;">
+                    <i class="fas fa-map"></i> Посмотреть схему залов
+                </a>
+            </div>
+            
             <div class="reservation-form" style="background: white; border-radius: 20px; padding: 2rem; box-shadow: 0 10px 40px rgba(0,0,0,0.1); border: 1px solid var(--gold);">
                 <form method="post" id="reservationForm">
                     {% csrf_token %}
@@ -179,6 +186,14 @@
         // Устанавливаем минимальную дату (сегодня)
         const today = new Date().toISOString().split('T')[0];
         if (dateInput) dateInput.setAttribute('min', today);
+        
+        // Проверяем, есть ли параметр table в URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const tableId = urlParams.get('table');
+        if (tableId) {
+            // Можно предвыбрать столик, если нужно
+            console.log('Выбран столик:', tableId);
+        }
     });
 </script>
 

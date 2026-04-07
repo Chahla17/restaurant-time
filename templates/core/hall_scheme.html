@@ -1,0 +1,198 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="container content-page">
+    <div class="text-center mb-4">
+        <h1 style="color: var(--dark); border-bottom: 2px solid var(--gold); display: inline-block; padding-bottom: 8px;">
+            Схема залов
+        </h1>
+        <p class="text-muted">Выберите удобный столик и забронируйте его</p>
+    </div>
+    
+    <div class="hall-selector text-center mb-4">
+        <button class="hall-btn active" data-hall="david">🏛️ Нижний зал (Давид)</button>
+        <button class="hall-btn" data-hall="venus">✨ Верхний зал (Венера)</button>
+    </div>
+    
+    <div id="hall-david" class="hall-scheme active">
+        <h2 class="text-center" style="color: var(--dark);">Нижний зал "Давид"</h2>
+        <div class="tables-grid">
+            {% for table in david_tables %}
+            <div class="table-card">
+                <div class="table-number">{{ table.number }}</div>
+                <div class="table-capacity"><i class="fas fa-users"></i> {{ table.capacity }} чел.</div>
+                <div class="table-status available">
+                    <i class="fas fa-check-circle"></i> Свободен
+                </div>
+                <button class="book-table-btn" data-table-id="{{ table.id }}" data-table-number="{{ table.number }}">
+                    Забронировать
+                </button>
+            </div>
+            {% empty %}
+            <p class="text-center">Нет столиков в этом зале</p>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div id="hall-venus" class="hall-scheme">
+        <h2 class="text-center" style="color: var(--dark);">Верхний зал "Венера"</h2>
+        <div class="tables-grid">
+            {% for table in venus_tables %}
+            <div class="table-card">
+                <div class="table-number">{{ table.number }}</div>
+                <div class="table-capacity"><i class="fas fa-users"></i> {{ table.capacity }} чел.</div>
+                <div class="table-status available">
+                    <i class="fas fa-check-circle"></i> Свободен
+                </div>
+                <button class="book-table-btn" data-table-id="{{ table.id }}" data-table-number="{{ table.number }}">
+                    Забронировать
+                </button>
+            </div>
+            {% empty %}
+            <p class="text-center">Нет столиков в этом зале</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .hall-selector {
+        margin-bottom: 30px;
+    }
+    
+    .hall-btn {
+        background: transparent;
+        border: 2px solid var(--gold);
+        color: var(--gold);
+        padding: 10px 25px;
+        border-radius: 40px;
+        font-weight: 500;
+        margin: 0 10px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .hall-btn.active,
+    .hall-btn:hover {
+        background: var(--gold);
+        color: var(--dark);
+    }
+    
+    .hall-scheme {
+        display: none;
+    }
+    
+    .hall-scheme.active {
+        display: block;
+    }
+    
+    .tables-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 25px;
+        padding: 20px;
+    }
+    
+    .table-card {
+        background: white;
+        border-radius: 16px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        transition: all 0.3s ease;
+        border: 2px solid var(--gold);
+        cursor: pointer;
+    }
+    
+    .table-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+    
+    .table-number {
+        font-size: 2rem;
+        font-weight: bold;
+        color: var(--gold);
+        font-family: 'Cormorant Garamond', serif;
+    }
+    
+    .table-capacity {
+        font-size: 0.85rem;
+        color: #666;
+        margin: 10px 0;
+    }
+    
+    .table-status {
+        margin: 10px 0;
+    }
+    
+    .table-status.available {
+        color: #27ae60;
+        font-size: 0.8rem;
+    }
+    
+    .book-table-btn {
+        background: var(--gold);
+        color: var(--dark);
+        border: none;
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        margin-top: 10px;
+        width: 100%;
+        transition: all 0.3s ease;
+    }
+    
+    .book-table-btn:hover {
+        background: var(--dark-gold);
+        transform: translateY(-2px);
+    }
+    
+    @media (max-width: 768px) {
+        .tables-grid {
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 15px;
+            padding: 10px;
+        }
+        
+        .table-number {
+            font-size: 1.5rem;
+        }
+        
+        .hall-btn {
+            padding: 6px 16px;
+            font-size: 0.8rem;
+            margin: 5px;
+        }
+    }
+</style>
+
+<script>
+    // Переключение залов
+    document.querySelectorAll('.hall-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const hall = this.dataset.hall;
+            
+            document.querySelectorAll('.hall-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            
+            document.querySelectorAll('.hall-scheme').forEach(scheme => {
+                scheme.classList.remove('active');
+            });
+            document.getElementById(`hall-${hall}`).classList.add('active');
+        });
+    });
+    
+    // Бронирование столика
+    document.querySelectorAll('.book-table-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const tableId = this.dataset.tableId;
+            const tableNumber = this.dataset.tableNumber;
+            
+            // Перенаправление на страницу бронирования с предвыбранным столом
+            window.location.href = `/reservation/?table=${tableId}`;
+        });
+    });
+</script>
+{% endblock %}

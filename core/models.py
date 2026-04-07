@@ -4,7 +4,6 @@ from django.contrib.auth.models import User
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
-
 class Category(models.Model):
     """Категория блюд"""
     name = models.CharField('Название', max_length=100)
@@ -105,7 +104,7 @@ class Reservation(models.Model):
         return f"{self.guest_name} - {self.date} {self.time}"
 
 class Profile(models.Model):
-    """Профиль пользователя (расширение стандартного User)"""
+    """Профиль пользователя"""
     user = models.OneToOneField(User, on_delete=models.CASCADE, verbose_name='Пользователь')
     phone = models.CharField('Телефон', max_length=20, blank=True)
     avatar = models.ImageField('Аватар', upload_to='avatars/', blank=True, null=True)
@@ -121,7 +120,6 @@ class Profile(models.Model):
 
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
-    """Автоматически создает профиль при регистрации пользователя"""
     if created:
         Profile.objects.create(user=instance)
 
@@ -148,11 +146,12 @@ class RestaurantInfo(models.Model):
         return self.name
 
 class Review(models.Model):
-    """Отзыв"""
+    """Отзыв с фото"""
     user = models.ForeignKey(User, on_delete=models.CASCADE, verbose_name='Пользователь', null=True, blank=True)
     name = models.CharField('Имя', max_length=100)
     text = models.TextField('Текст отзыва')
     rating = models.IntegerField('Оценка', validators=[MinValueValidator(1), MaxValueValidator(5)], default=5)
+    photo = models.ImageField('Фото', upload_to='reviews/', blank=True, null=True)
     is_published = models.BooleanField('Опубликован', default=False)
     created_at = models.DateTimeField('Создано', auto_now_add=True)
     
@@ -164,27 +163,8 @@ class Review(models.Model):
     def __str__(self):
         return f"{self.name} - {self.rating}★"
 
-class Order(models.Model):
-    STATUS_CHOICES = [
-        ('new', 'Новый'),
-        ('cooking', 'Готовится'),
-        ('ready', 'Готов'),
-        ('delivered', 'Доставлен'),
-        ('cancelled', 'Отменён'),
-    ]
-    
-    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
-    items = models.TextField('Блюда')  # JSON с блюдами
-    total_price = models.DecimalField('Итого', max_digits=10, decimal_places=2)
-    status = models.CharField('Статус', max_length=20, choices=STATUS_CHOICES, default='new')
-    created_at = models.DateTimeField(auto_now_add=True)
-    
-    class Meta:
-        verbose_name = 'Заказ'
-        verbose_name_plural = 'Заказы'
-
 class CartItem(models.Model):
-    """Товар в корзине"""
+    """Корзина"""
     session_key = models.CharField('Ключ сессии', max_length=100)
     dish = models.ForeignKey(Dish, on_delete=models.CASCADE)
     quantity = models.IntegerField('Количество', default=1)
@@ -227,24 +207,18 @@ class Order(models.Model):
     payment_method = models.CharField('Способ оплаты', max_length=20, choices=PAYMENT_CHOICES, default='cash')
     order_type = models.CharField('Тип заказа', max_length=20, choices=ORDER_TYPE, default='delivery')
     
-    # Контактные данные
     customer_name = models.CharField('Имя', max_length=100)
     customer_phone = models.CharField('Телефон', max_length=20)
     customer_email = models.EmailField('Email', blank=True)
     comment = models.TextField('Комментарий', blank=True)
     
-    # Данные для доставки
     delivery_address = models.CharField('Адрес доставки', max_length=255, blank=True)
     entrance = models.CharField('Подъезд', max_length=10, blank=True)
     floor = models.CharField('Этаж', max_length=10, blank=True)
     apartment = models.CharField('Квартира', max_length=10, blank=True)
     intercom = models.CharField('Домофон', max_length=20, blank=True)
     delivery_time = models.TimeField('Время доставки', null=True, blank=True)
-    
-    # Данные для самовывоза
     pickup_time = models.TimeField('Время самовывоза', null=True, blank=True)
-    
-    # Данные для зала
     hall_date = models.DateField('Дата посещения', null=True, blank=True)
     hall_time = models.TimeField('Время посещения', null=True, blank=True)
     
